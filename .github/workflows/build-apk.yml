@@ -24,13 +24,28 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
-        working-directory: KasirWarungBuRum
-        run: gradle assembleDebug --stacktrace
+      - name: Find Gradle Root and Build APK
+        run: |
+          echo "=== Isi Repository ==="
+          find . -maxdepth 3 -not -path '*/.*'
+
+          SETTINGS_FILE=$(find . -name "settings.gradle.kts" -o -name "settings.gradle" | head -n 1)
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: settings.gradle.kts belum ada di repository ini!"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+          echo "Gradle root ditemukan di: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          gradle assembleDebug --stacktrace
+
+          mkdir -p "$GITHUB_WORKSPACE/output_apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/output_apk/app-debug.apk"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Kasir-Warung-Bu-Rum-APK
-          path: KasirWarungBuRum/app/build/outputs/apk/debug/app-debug.apk
+          path: output_apk/app-debug.apk
           retention-days: 30
